@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Substack Writing Engine</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Light Theme Core Configurations */
+        body.light-mode { background-color: #FCFBF9; color: #111827; }
+        .light-card { background-color: #FFFFFF; border-color: #E5E7EB; }
+        .light-meta { background-color: #F7F5F0; border-color: #E5E7EB; }
+        
+        /* Dark Theme Core Configurations */
+        body.dark-mode { background-color: #0F0F0E; color: #E5E7EB; }
+        .dark-mode .light-card { background-color: #161615; border-color: #2E2E2C; }
+        .dark-mode .light-meta { background-color: #1A1A18; border-color: #2E2E2C; }
+        .dark-mode input { background-color: #1C1C1A; border-color: #3E3E3A; color: #FFFFFF; }
+        .dark-mode input:focus { border-color: #FF7731; }
+        .dark-mode label, .dark-mode span, .dark-mode p { color: #A1A1AA; }
+        .dark-mode h1, .dark-mode h2, .dark-mode strong { color: #FFFFFF; }
+
+        /* Custom typography settings to mirror Substack's beautiful reader view */
+        .substack-prose p {
+            font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+            font-size: 1.125rem;
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+        }
+        .light-mode .substack-prose p { color: #1a1a1a; }
+        .dark-mode .substack-prose p { color: #D4D4D8; }
+
+        .substack-prose h3 {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+        }
+        .light-mode .substack-prose h3 { color: #000000; }
+        .dark-mode .substack-prose h3 { color: #FFFFFF; }
+        
+        /* Premium rule styling for markdown breaks */
+        .substack-prose hr {
+            border: 0;
+            border-top: 1px solid #E5E7EB;
+            margin: 2rem 0;
+        }
+        .dark-mode .substack-prose hr { border-top-color: #2E2E2C; }
+    </style>
+</head>
+<body class="light-mode font-sans antialiased min-h-screen transition-colors duration-200">
+
+    <div class="max-w-3xl mx-auto px-4 py-12">
+        <header class="mb-12 border-b border-gray-200 dark:border-[#2E2E2C] pb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="text-center sm:text-left">
+                <h1 class="text-4xl font-extrabold tracking-tight font-serif">
+                    The <span class="text-[#FF7731]">Bohring</span> Engine
+                </h1>
+                <p class="mt-2 text-sm font-medium text-gray-600">Grounded, first-person physics narratives with complete historical perspective.</p>
+            </div>
+            
+            <button onclick="toggleDarkMode()" id="btnTheme" class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 dark:bg-[#161615] dark:hover:bg-[#222220] text-xs font-bold px-3 py-2 rounded-lg cursor-pointer transition-colors border border-gray-200 dark:border-[#2E2E2C] text-gray-700 dark:text-gray-300">
+                🌙 Dark Mode
+            </button>
+        </header>
+
+        <div class="light-card p-6 rounded-xl border shadow-xs mb-8 transition-colors">
+            <div class="space-y-5">
+                <div>
+                    <label for="topicInput" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Article Topic</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="topicInput" placeholder="e.g., Quantum Reference Frames" 
+                               class="flex-1 min-w-0 rounded-lg border px-4 py-2.5 text-base focus:ring-1 focus:ring-[#FF7731] outline-hidden transition-all">
+                        
+                        <button id="btnGenerate" onclick="generateTopic()" 
+                                class="inline-flex items-center bg-gray-50 hover:bg-gray-100 dark:bg-[#222220] dark:hover:bg-[#2E2E2C] text-gray-700 dark:text-gray-200 font-medium px-4 py-2.5 rounded-lg transition-colors text-sm whitespace-nowrap cursor-pointer border border-gray-200 dark:border-[#3E3E3A]">
+                            🎲 Brainstorm
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Target Canvas</span>
+                    <div class="flex gap-6">
+                        <label class="inline-flex items-center cursor-pointer group">
+                            <input type="radio" name="lengthMode" value="longform" checked class="w-4 h-4 text-[#FF7731] border-gray-300 focus:ring-[#FF7731]">
+                            <span class="ml-2 text-sm font-medium text-gray-600 group-hover:text-black dark:group-hover:text-white">Longform Essay (with headings)</span>
+                        </label>
+                        <label class="inline-flex items-center cursor-pointer group">
+                            <input type="radio" name="lengthMode" value="byte" class="w-4 h-4 text-[#FF7731] border-gray-300 focus:ring-[#FF7731]">
+                            <span class="ml-2 text-sm font-medium text-gray-600 group-hover:text-black dark:group-hover:text-white">Byte-Sized Piece (No headings)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button id="btnWrite" onclick="writeArticle()" 
+                        class="w-full bg-[#FF7731] hover:bg-[#E25C18] text-white font-semibold py-3 px-4 rounded-lg transition-colors cursor-pointer text-center tracking-wide shadow-xs">
+                    Draft Article
+                </button>
+            </div>
+        </div>
+
+        <div id="loader" class="hidden text-center py-16">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-200 dark:border-[#2E2E2C] border-t-[#FF7731] mb-4"></div>
+            <p id="loaderText" class="text-gray-500 text-sm italic font-serif">Deconstructing the system from fundamental truths...</p>
+        </div>
+
+        <div id="outputContainer" class="hidden space-y-8">
+            <div class="light-meta p-6 rounded-xl border space-y-4 transition-colors">
+                <div class="flex justify-between items-start gap-4">
+                    <div class="space-y-3 flex-1">
+                        <div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">Substack Title</span>
+                            <span id="outTitle" class="text-xl font-bold font-serif mt-0.5"></span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">Subtitle Hook</span>
+                            <span id="outSubtitle" class="text-sm italic block mt-0.5"></span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">SEO Meta Description</span>
+                            <span id="outMeta" class="text-xs block mt-0.5"></span>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <article class="light-card px-8 py-12 sm:px-16 border rounded-xl shadow-xs transition-colors">
+                <div class="flex justify-end mb-6 border-b border-gray-150 dark:border-[#2E2E2C] pb-4">
+                    <button onclick="copyContent()" class="bg-gray-50 hover:bg-gray-100 dark:bg-[#161615] dark:hover:bg-[#222220] border border-gray-200 dark:border-[#2E2E2C] text-xs font-bold px-4 py-2 rounded-md shadow-xs transition-colors cursor-pointer text-gray-700 dark:text-gray-200 whitespace-nowrap">
+                        📋 Copy Formatted Article
+                    </button>
+                </div>
+
+                <div id="outBody" class="substack-prose max-w-none">
+                    </div>
+            </article>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = "http://127.0.0.1:8000";
+        let rawArticleMarkdown = ""; // <--- Add this line here
+
+        function toggleDarkMode() {
+            const body = document.body;
+            const btn = document.getElementById("btnTheme");
+            
+            if (body.classList.contains("light-mode")) {
+                body.classList.remove("light-mode");
+                body.classList.add("dark-mode");
+                btn.innerText = "☀️ Light Mode";
+            } else {
+                body.classList.remove("dark-mode");
+                body.classList.add("light-mode");
+                btn.innerText = "🌙 Dark Mode";
+            }
+        }
+
+        async function generateTopic() {
+            const btn = document.getElementById("btnGenerate");
+            const input = document.getElementById("topicInput");
+            btn.disabled = true;
+            btn.innerText = "Thinking...";
+            
+            try {
+                const response = await fetch(`${BACKEND_URL}/generate-topic`);
+                const data = await response.json();
+                if(data.topic) input.value = data.topic;
+            } catch (error) {
+                alert("Check backend connectivity.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "🎲 Brainstorm";
+            }
+        }
+
+        async function writeArticle() {
+            const topic = document.getElementById("topicInput").value.trim();
+            if (!topic) { alert("Provide a topic first!"); return; }
+
+            const lengthMode = document.querySelector('input[name="lengthMode"]:checked').value;
+            const loader = document.getElementById("loader");
+            const outputContainer = document.getElementById("outputContainer");
+            const btnWrite = document.getElementById("btnWrite");
+
+            loader.classList.remove("hidden");
+            outputContainer.classList.add("hidden");
+            btnWrite.disabled = true;
+            btnWrite.classList.add("opacity-50");
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/write-article`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ topic: topic, length_mode: lengthMode })
+                });
+
+                if(!response.ok) throw new Error();
+                const data = await response.json();
+
+                document.getElementById("outTitle").innerText = data.title;
+                document.getElementById("outSubtitle").innerText = data.subtitle;
+                document.getElementById("outMeta").innerText = data.seo_meta;
+
+                // Store the raw markdown explicitly for clipboard actions
+                rawArticleMarkdown = data.body; // <--- Add this line here
+                
+                document.getElementById("outBody").innerHTML = marked.parse(data.body);
+                outputContainer.classList.remove("hidden");
+            } catch (error) {
+                alert("Error detected. Inspect your backend terminal output.");
+            } finally {
+                loader.classList.add("hidden");
+                btnWrite.disabled = false;
+                btnWrite.classList.remove("opacity-50");
+            }
+        }
+
+        function copyContent() {
+            if (!rawArticleMarkdown) {
+                alert("No article content found to copy!");
+                return;
+            }
+            
+            // Copies the raw markdown containing all headings and horizontal rules
+            navigator.clipboard.writeText(rawArticleMarkdown)
+                .then(() => {
+                    alert("Rich markdown prose copied to clipboard! Ready to paste into your Substack editor.");
+                })
+                .catch(err => {
+                    console.error("Could not copy text: ", err);
+                });
+        }
+    </script>
+</body>
+</html>
